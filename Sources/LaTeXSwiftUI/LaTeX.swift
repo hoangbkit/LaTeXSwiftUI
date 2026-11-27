@@ -255,6 +255,12 @@ public struct LaTeX: View {
     .onChange(of: dynamicTypeSize) { _ in
       renderer.reset()
     }
+    .onChange(of: resolvedXHeight) { _ in
+      renderer.reset()
+    }
+    .onChange(of: displayScale) { _ in
+      renderer.reset()
+    }
     .onDisappear(perform: preloadTask?.cancel)
   }
   
@@ -345,7 +351,14 @@ extension LaTeX {
 // MARK: Private methods
 
 extension LaTeX {
-  
+
+  /// The resolved font x-height used to size and align rendered equations.
+  private var resolvedXHeight: CGFloat {
+    (platformFont?.effectiveXHeight(for: script)
+      ?? font?.effectiveXHeight(for: script, sizeCategory: dynamicTypeSize))
+      ?? Font.body.effectiveXHeight(for: script, sizeCategory: dynamicTypeSize)
+  }
+
   /// Checks the renderer's caches for the current view.
   ///
   /// If this method returns `true`, then there is no need to do an async
@@ -360,7 +373,7 @@ extension LaTeX {
       parsingMode: parsingMode,
       processEscapes: processEscapes,
       errorMode: errorMode,
-      xHeight: (platformFont?.effectiveXHeight(for: script) ?? font?.effectiveXHeight(for: script, sizeCategory: dynamicTypeSize)) ?? Font.body.effectiveXHeight(for: script, sizeCategory: dynamicTypeSize),
+      xHeight: resolvedXHeight,
       displayScale: displayScale)
   }
   
@@ -372,7 +385,7 @@ extension LaTeX {
       parsingMode: parsingMode,
       processEscapes: processEscapes,
       errorMode: errorMode,
-      xHeight: (platformFont?.effectiveXHeight(for: script) ?? font?.effectiveXHeight(for: script, sizeCategory: dynamicTypeSize)) ?? Font.body.effectiveXHeight(for: script, sizeCategory: dynamicTypeSize),
+      xHeight: resolvedXHeight,
       displayScale: displayScale,
       renderingMode: imageRenderingMode)
   }
@@ -387,7 +400,7 @@ extension LaTeX {
       parsingMode: parsingMode,
       processEscapes: processEscapes,
       errorMode: errorMode,
-      xHeight: (platformFont?.effectiveXHeight(for: script) ?? font?.effectiveXHeight(for: script, sizeCategory: dynamicTypeSize)) ?? Font.body.effectiveXHeight(for: script, sizeCategory: dynamicTypeSize),
+      xHeight: resolvedXHeight,
       displayScale: displayScale,
       renderingMode: imageRenderingMode)
   }
