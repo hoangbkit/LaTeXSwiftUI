@@ -565,6 +565,24 @@ final class ParserTests: XCTestCase {
     assertComponent(components, 0, "x\\\\", .inlineEquation)
   }
 
+  func testInlineCodeSpansAreSkippedOutsideEquations() {
+    let input = "Use `\\( ... \\)` and `$PATH` alongside \\(f'(x) = 2x\\) and $e^{i\\pi} + 1 = 0$."
+    let components = Parser.parse(input)
+    XCTAssertEqual(components.count, 5)
+    assertComponent(components, 0, "Use `\\( ... \\)` and `$PATH` alongside ", .text)
+    assertComponent(components, 1, "f'(x) = 2x", .inlineParenthesesEquation)
+    assertComponent(components, 2, " and ", .text)
+    assertComponent(components, 3, "e^{i\\pi} + 1 = 0", .inlineEquation)
+    assertComponent(components, 4, ".", .text)
+
+    // Unclosed backticks (such as TeX ``quotes'') do not suppress subsequent math.
+    let unclosed = "``quoted'' $x^2$"
+    let unclosedComponents = Parser.parse(unclosed)
+    XCTAssertEqual(unclosedComponents.count, 2)
+    assertComponent(unclosedComponents, 0, "``quoted'' ", .text)
+    assertComponent(unclosedComponents, 1, "x^2", .inlineEquation)
+  }
+
   func testTeXOptionsEscapesDigitsPatternForMathJaxSwift350() throws {
     let mathjax = try MathJax(preferredOutputFormat: .svg)
     let texOptions = TeXInputProcessorOptions(processEscapes: false, errorMode: .original)

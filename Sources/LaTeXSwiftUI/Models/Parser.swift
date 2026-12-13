@@ -70,7 +70,14 @@ internal enum Parser {
       let remaining = input[index...]
       
       if !stack.isEmpty {
-        for type in Component.ComponentType.order {
+        if stack.isEmpty, input[index] == "`",
+        let codeSpanEnd = matchingInlineCodeSpanEnd(startingAt: index, in: input)
+      {
+        index = codeSpanEnd
+        continue inputLoop
+      }
+
+      for type in Component.ComponentType.order {
           guard let end = type.rightTerminator else { continue }
           if remaining.hasPrefix(end) {
             if isEscaped(at: index, in: input) {
@@ -117,6 +124,13 @@ internal enum Parser {
         }
       }
       
+      if stack.isEmpty, input[index] == "`",
+        let codeSpanEnd = matchingInlineCodeSpanEnd(startingAt: index, in: input)
+      {
+        index = codeSpanEnd
+        continue inputLoop
+      }
+
       for type in Component.ComponentType.order {
         guard let start = type.leftTerminator else { continue }
         if remaining.hasPrefix(start) {
@@ -188,5 +202,44 @@ internal enum Parser {
       }
     }
     return backslashCount % 2 == 1
+  }
+
+  /// Returns the index immediately after a matching single-line backtick code
+  /// span (`...`), or `nil` when no matching closing backtick run exists on
+  /// the same line.
+  private static func matchingInlineCodeSpanEnd(
+    startingAt index: String.Index,
+    in input: String
+  ) -> String.Index? {
+    guard input[index] == "`", !isEscaped(at: index, in: input) else { return nil }
+    var runEnd = index
+    var runLength = 0
+    while runEnd < input.endIndex, input[runEnd] == "`" {
+      runLength += 1
+      runEnd = input.index(after: runEnd)
+    }
+
+    var cursor = runEnd
+    while cursor < input.endIndex {
+      let ch = input[cursor]
+      if ch == "\n" || ch == "\r" {
+        return nil
+      }
+      if ch == "`" {
+        var closeEnd = cursor
+        var closeLength = 0
+        while closeEnd < input.endIndex, input[closeEnd] == "`" {
+          closeLength += 1
+          closeEnd = input.index(after: closeEnd)
+        }
+        if closeLength == runLength {
+          return closeEnd
+        }
+        cursor = closeEnd
+      } else {
+        cursor = input.index(after: cursor)
+      }
+    }
+    return nil
   }
 }
