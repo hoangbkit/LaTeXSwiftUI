@@ -153,6 +153,16 @@ internal struct Component: CustomStringConvertible, Equatable, Hashable, Sendabl
   var originalText: String {
     "\(type.leftTerminator ?? "")\(text)\(type.rightTerminator ?? "")"
   }
+
+  /// The TeX string passed to MathJax. Generic named environments (such as
+  /// `\begin{align}`, `\begin{aligned}`, `\begin{cases}`, `\begin{pmatrix}`)
+  /// must retain their `\begin{...}...\end{...}` delimiters for MathJax.
+  var mathJaxInput: String {
+    if case .namedEnvironment = type {
+      return originalText
+    }
+    return text
+  }
   
   /// The component's original text with newlines trimmed.
   var originalTextTrimmingNewlines: String {

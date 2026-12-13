@@ -37,6 +37,12 @@ extension TeXInputProcessorOptions {
   convenience init(processEscapes: Bool, errorMode: LaTeX.ErrorMode) {
     self.init()
     self.processEscapes = processEscapes
+
+    // Work around MathJaxSwift 3.5.0's unescaped defaultDigits regex
+    // (colinc86/MathJaxSwift#45), where unescaped `.` matches any character
+    // after a digit (e.g. `}` in `\frac{1}{N}` or `\sum_{i=1}^{N}`, or `\` in
+    // `3\;x`). Matches MathJax's actual default pattern.
+    self.digits = #"^(?:[0-9]+(?:\{,\}[0-9]{3})*(?:\.[0-9]*)?|\.[0-9]+)"#
     
     var packages = TeXInputProcessorOptions.Packages.all
     if errorMode != .rendered {

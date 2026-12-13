@@ -73,7 +73,7 @@ internal enum Parser {
         for type in Component.ComponentType.order {
           guard let end = type.rightTerminator else { continue }
           if remaining.hasPrefix(end) {
-            if index > input.startIndex && input[input.index(before: index)] == "\\" {
+            if isEscaped(at: index, in: input) {
               index = input.index(index, offsetBy: end.count)
               continue inputLoop
             }
@@ -120,7 +120,7 @@ internal enum Parser {
       for type in Component.ComponentType.order {
         guard let start = type.leftTerminator else { continue }
         if remaining.hasPrefix(start) {
-          if index > input.startIndex && input[input.index(before: index)] == "\\" {
+          if isEscaped(at: index, in: input) {
             index = input.index(index, offsetBy: start.count)
             continue inputLoop
           }
@@ -173,5 +173,20 @@ internal enum Parser {
     }
     
     return components
+  }
+
+  /// Returns `true` when `index` is preceded by an odd number of backslashes.
+  private static func isEscaped(at index: String.Index, in input: String) -> Bool {
+    var backslashCount = 0
+    var cursor = index
+    while cursor > input.startIndex {
+      cursor = input.index(before: cursor)
+      if input[cursor] == "\\" {
+        backslashCount += 1
+      } else {
+        break
+      }
+    }
+    return backslashCount % 2 == 1
   }
 }

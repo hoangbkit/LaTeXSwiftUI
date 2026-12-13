@@ -551,4 +551,49 @@ final class ParserTests: XCTestCase {
     assertComponent(components, 1, "b", .namedEnvironment("gather"))
   }
 
+  func testNamedEnvironmentMathJaxInputRetainsDelimiters() {
+    let input = "\\begin{aligned}a &= 1 \\\\ b &= 2\\end{aligned}"
+    let components = Parser.parse(input)
+    XCTAssertEqual(components.count, 1)
+    XCTAssertEqual(components[0].mathJaxInput, input)
+  }
+
+  func testDoubleBackslashBeforeDollarDoesNotEscapeClosingDelimiter() {
+    let input = "$x\\\\$"
+    let components = Parser.parse(input)
+    XCTAssertEqual(components.count, 1)
+    assertComponent(components, 0, "x\\\\", .inlineEquation)
+  }
+
+  func testTeXOptionsEscapesDigitsPatternForMathJaxSwift350() throws {
+    let mathjax = try MathJax(preferredOutputFormat: .svg)
+    let texOptions = TeXInputProcessorOptions(processEscapes: false, errorMode: .original)
+    XCTAssertEqual(
+      texOptions.digits,
+      #"^(?:[0-9]+(?:\{,\}[0-9]{3})*(?:\.[0-9]*)?|\.[0-9]+)"#
+    )
+
+    let equations = [
+      #"x^{2}"#,
+      #"a^{10}"#,
+      #"E_{01}"#,
+      #"3\;x"#,
+      #"\frac{1}{N}"#,
+      #"\sum_{i=1}^{N} x_i"#,
+      #"\begin{aligned} \text{Attention}(Q, K, V) &= \text{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right) V \\ \mathcal{L}_{\text{CE}} &= -\frac{1}{N} \sum_{i=1}^{N} \log p_\theta(y_i \mid x_i) \end{aligned}"#
+    ]
+    for equation in equations {
+      var error: Error?
+      let svgString = mathjax.tex2svg(
+        equation,
+        styles: false,
+        conversionOptions: ConversionOptions(display: true),
+        inputOptions: texOptions,
+        error: &error
+      )
+      XCTAssertNil(error, "Unexpected MathJax error for: \(equation)")
+      XCTAssertFalse(svgString.contains("data-background"), "Error node rendered for: \(equation)")
+    }
+  }
+
 }
